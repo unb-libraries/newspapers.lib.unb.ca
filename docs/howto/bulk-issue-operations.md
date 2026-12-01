@@ -19,12 +19,13 @@ scripts on HAMMER run the nbnp-ingest tool; its
 | Prerequisite | Check |
 |---|---|
 | SSH access to HAMMER as the `imaging` user | `ssh imaging@hammer` logs you in. |
-| The directory of issues to import | `ls <PATH>` lists issue directories. Import one year at a time rather than thousands of issues at once. |
+| The directory of issues to import | `ls <PATH>` lists issue directories, or, for a range of years, year directories such as `WC_1824`. |
 | The Digital Title ID the issues belong to | See `<TITLE_ID>` below. |
 
 | Placeholder | Meaning | How to obtain it |
 |---|---|---|
-| `<PATH>` | The directory to import, with a trailing slash | For example `/mnt/nbnp/TheWeeklyChronicle/WC_1824/`. |
+| `<PATH>` | The directory to import, with a trailing slash | For example `/mnt/nbnp/TheWeeklyChronicle/WC_1824/`. For a range of years, the title directory, such as `/mnt/nbnp/TheWeeklyChronicle/`. |
+| `<YEARS>` | Optional: the years to import, first and last | For example `1824-1830`, or `1824` for one year. Each must have a directory under `<PATH>` whose name ends in `_` and the year, such as `WC_1824`; years without one are skipped. |
 | `<TITLE_ID>` | The NBNP Digital Title ID | On <https://newspapers.lib.unb.ca>, search for the title, open its **Digital Issues at UNB Libraries** link, and read the ID from the URL: in `https://newspapers.lib.unb.ca/serials/browse/48`, the ID is `48`. |
 
 ## Import issues
@@ -65,14 +66,21 @@ scripts on HAMMER run the nbnp-ingest tool; its
    above.`, the issues listed above that line will not be imported until their files are
    fixed. The other issues can still be imported.
 
-5. Start the import:
+5. Start the import, for one directory:
 
    ```sh
    ./importNbnpIssue.sh <PATH> <TITLE_ID>
    ```
 
+   or for a range of years:
+
+   ```sh
+   ./importNbnpIssue.sh <PATH> <TITLE_ID> <YEARS>
+   ```
+
    It lists what it will do for each issue, ending with a summary such as
-   `Create 8 issues, add to 0, 1 no-op, 0 blocked.`, then asks:
+   `Create 8 issues, add to 0, 1 no-op, 0 blocked.` (one per year for a range), then
+   asks:
 
    ```text
    Import these issues into title <TITLE_ID>? [y/N]
@@ -92,7 +100,14 @@ Created 9 issues, added to 0, 0 no-op, 0 blocked, 0 failed.
 Audited 9 issues under <PATH>: 9 match the site, 0 differ, 0 could not be audited.
 ```
 
-Its log and ledger are in `/home/imaging/NBHP/logs/nbnp-ingest/`, and the import summary is
+A range of years imports and audits each year in turn, and waits two minutes between
+years to let the site's services recover. The first year that does not finish clean, with
+a blocked or failed issue or an audit difference, stops the batch. Its last line gives the
+range to resume with, such as `resume with --years 1827-1830`: fix what that year
+reports, then run the script again with `1827-1830` as `<YEARS>`.
+
+Its log and ledger, one of each per year for a range, are in
+`/home/imaging/NBHP/logs/nbnp-ingest/`, and the import summary is
 sent to the NBHP notification topics, unless the run created, added to and failed nothing.
 
 ## Check import progress
