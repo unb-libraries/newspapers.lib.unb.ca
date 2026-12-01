@@ -156,6 +156,8 @@ pub struct Limits {
     /// Concurrent page uploads across all issues.
     pub upload_concurrency: usize,
     pub min_free_work_mib: u64,
+    /// Seconds `run --years` waits between years, to let the site and its services recover.
+    pub year_pause_secs: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
@@ -234,6 +236,7 @@ impl Default for Limits {
             issue_concurrency: 2,
             upload_concurrency: 4,
             min_free_work_mib: 2048,
+            year_pause_secs: 120,
         }
     }
 }

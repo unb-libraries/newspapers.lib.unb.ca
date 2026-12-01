@@ -5,6 +5,8 @@ use std::sync::OnceLock;
 
 use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
 
+use crate::commands::years::YearRange;
+
 #[derive(Debug, Parser)]
 #[command(name = "nbnp-ingest", version, about)]
 pub struct Cli {
@@ -69,8 +71,13 @@ pub enum Command {
     },
     /// The regular ingest: check, import (with --yes), then audit, logged together
     Run {
-        /// A title, year or issue directory, or anything above them
+        /// A title, year or issue directory, or anything above them; with --years, a title
+        /// directory
         path: PathBuf,
+        /// Run each year directory under PATH from FIRST to LAST in turn, stopping at the
+        /// first year that is not clean, e.g. 1824-1830
+        #[arg(long, value_name = "FIRST-LAST")]
+        years: Option<YearRange>,
         /// Digital Title ID to use instead of each issue's `title_id`
         #[arg(long, value_name = "ID")]
         title: Option<u32>,

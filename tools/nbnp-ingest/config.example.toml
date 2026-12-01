@@ -84,6 +84,7 @@ cpu_slots = 4                          # default; OCR and tiling processes at on
 issue_concurrency = 2                  # default; issues waiting for the site to see their files do not count
 upload_concurrency = 4                 # default; page uploads at once, all issues
 min_free_work_mib = 2048               # default
+year_pause_secs = 120                  # default; run --years waits this long between years
 
 # Leave this section out to send no notifications.
 [notify]

@@ -41,12 +41,30 @@ The three HAMMER scripts map to these commands; `run --yes` does all three in on
 | `-v`, `-vv` | all | More detail in the log: debug, then trace. |
 | `-V`, `--version` | none | Print the version, and the commit for a CI build. |
 | `--title <ID>` | `audit`, `import`, `run` | Digital Title ID to use instead of each issue's `title_id`, for example on a test site. |
+| `--years <FIRST-LAST>` | `run` | Run each year directory of a title, from `FIRST` to `LAST`, in turn. See [Several years in one run](#several-years-in-one-run). |
 | `--dry-run` | `import`, `convert` | Print what would be done and change nothing. |
 | `--yes` | `import`, `run` | Carry out the plan. Without it, the plan is printed and nothing is changed. |
 | `--force` | `import`, `run` | Import again an issue whose state file says complete but which the site no longer has. |
 | `--no-notify` | `import`, `run` | Send no SNS notification when done. |
 | `--deep` | `audit` | Also checksum every stored image in the webtree, to find damaged files. |
 | `--all` | `check`, `audit`, `import` | List every issue, not only those with something to report. |
+
+### Several years in one run
+
+`run <TITLE_DIR> --years 1824-1830 --yes` runs `run --yes` on each year directory under the
+title directory in year order: a directory whose name is the year or ends in `_` and the year,
+such as `WC_1824`. A single year, `--years 1824`, also works. Each year has its own log,
+ledger and notification. Years in the range with no directory are listed and skipped.
+
+- The first year that does not finish clean stops the batch: a blocked or failed issue, an
+  audit difference, or an error that stops the run. Later years are not started, and the last
+  line gives the `--years` range that resumes from the year that stopped.
+- Between years the tool waits `limits.year_pause_secs` seconds, 120 by default, to let the
+  site and its services recover. Without `--yes`, it shows each year's plan with no wait.
+- Ctrl-C while a year imports stops that import, as in a plain `run`. Pressed at any other
+  time, it lets the year under way finish and starts no other year.
+
+The exit status is that of the year that stopped the batch, or 0 when every year was clean.
 
 ### Exit status
 

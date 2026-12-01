@@ -97,21 +97,32 @@ fn run(cli: &Cli) -> Result<Outcome, Error> {
         )),
         Command::Run {
             path,
+            years,
             title,
             yes,
             force,
             no_notify,
-        } => async_runtime()?.block_on(commands::run::run(
-            &loaded.config,
-            path,
-            commands::run::Options {
+        } => {
+            let options = commands::run::Options {
                 title: *title,
                 yes: *yes,
                 force: *force,
                 notify: !*no_notify,
-            },
-            &run_id(),
-        )),
+            };
+            let runtime = async_runtime()?;
+            match years {
+                Some(years) => runtime.block_on(commands::years::run(
+                    &loaded.config,
+                    path,
+                    *years,
+                    options,
+                    &run_id(),
+                )),
+                None => {
+                    runtime.block_on(commands::run::run(&loaded.config, path, options, &run_id()))
+                }
+            }
+        }
         Command::Check { path, all } => commands::check::run(&loaded.config, path, *all),
         Command::Convert { path, dry_run } => {
             commands::convert::run(&loaded.config, path, *dry_run, &run_id())
