@@ -29,6 +29,7 @@ class SerialPageHocrStoreTest extends KernelTestBase {
     'digital_serial_title',
     'field',
     'file',
+    'filter',
     'image',
     'node',
     'options',
@@ -45,6 +46,13 @@ class SerialPageHocrStoreTest extends KernelTestBase {
   protected $store;
 
   /**
+   * The page storage.
+   *
+   * @var \Drupal\Core\Entity\ContentEntityStorageInterface
+   */
+  protected $storage;
+
+  /**
    * {@inheritdoc}
    */
   protected function setUp(): void {
@@ -54,6 +62,18 @@ class SerialPageHocrStoreTest extends KernelTestBase {
     $this->installEntitySchema('digital_serial_page');
     $this->installSchema('digital_serial_page', [SerialPageHocrStore::TABLE]);
     $this->store = $this->container->get('digital_serial_page.hocr_store');
+    $this->storage = $this->container->get('entity_type.manager')->getStorage('digital_serial_page');
+
+    // The hOCR columns of the page table before the update that drops them.
+    $schema = $this->container->get('database')->schema();
+    $schema->addField(SerialPageHocrStore::PAGE_TABLE, SerialPageHocrStore::LEGACY_VALUE, [
+      'type' => 'text',
+      'size' => 'big',
+    ]);
+    $schema->addField(SerialPageHocrStore::PAGE_TABLE, SerialPageHocrStore::LEGACY_FORMAT, [
+      'type' => 'varchar_ascii',
+      'length' => 255,
+    ]);
   }
 
   /**
@@ -170,28 +190,73 @@ class SerialPageHocrStoreTest extends KernelTestBase {
   }
 
   /**
-   * Tests reading hOCR from either place, and removing it with the page.
+   * Tests that a page reads its hOCR only when it is used.
    */
-  public function testPageReadsBothPlaces() {
-    $this->insertPage(1, 'one');
-    $this->insertPage(2, 'two');
-    $this->store->moveLegacy(1, 10);
-    $storage = $this->container->get('entity_type.manager')->getStorage('digital_serial_page');
-    $storage->resetCache();
+  public function testPageReadsHocr() {
+    $this->insertPage(1, NULL);
+    $this->insertPage(2, NULL);
+    $this->store->save(1, 'one');
 
-    $this->assertSame('one', $storage->load(1)->getPageHocr());
-    $this->assertSame('two', $storage->load(2)->getPageHocr());
+    $page = $this->storage->load(1);
+    $this->assertSame('one', $page->getPageHocr());
+    $this->assertFalse($page->get('page_hocr')->isWritten());
+    $this->assertNull($this->storage->load(2)->getPageHocr());
+    $this->assertTrue($this->storage->load(2)->get('page_hocr')->isEmpty());
 
-    // hOCR given to a page after its move is newer than the moved copy.
-    $this->container->get('database')->update(SerialPageHocrStore::PAGE_TABLE)
-      ->fields([SerialPageHocrStore::LEGACY_VALUE => 'two again'])
-      ->condition('id', 2)
-      ->execute();
-    $storage->resetCache();
-    $this->assertSame('two again', $storage->load(2)->getPageHocr());
+    // A serialized page leaves out hOCR it only read.
+    // phpcs:ignore DrupalPractice.FunctionCalls.InsecureUnserialize
+    $copy = unserialize(serialize($page));
+    $this->assertStringNotContainsString('one', serialize($page));
+    $this->store->save(1, 'one again');
+    $this->assertSame('one again', $copy->getPageHocr());
+  }
 
-    SerialPage::postDelete($storage, [2 => $storage->load(2)]);
-    $this->assertNull($this->store->load(2));
+  /**
+   * Tests that saving a page writes hOCR set on it, and only then.
+   */
+  public function testPageWritesHocr() {
+    $this->insertPage(1, NULL);
+    $this->store->save(1, 'one');
+
+    // A page saved without new hOCR leaves the stored hOCR alone.
+    $page = $this->storage->load(1);
+    $page->getPageHocr();
+    $this->store->save(1, 'changed elsewhere');
+    $page->get('page_hocr')->postSave(TRUE);
+    $this->assertSame('changed elsewhere', $this->store->load(1));
+
+    $page->setPageHocr('set');
+    $this->assertTrue($page->get('page_hocr')->isWritten());
+    // Set and not yet saved, it survives serializing, as in a form's state.
+    // phpcs:ignore DrupalPractice.FunctionCalls.InsecureUnserialize
+    $this->assertSame('set', unserialize(serialize($page))->getPageHocr());
+    $page->get('page_hocr')->postSave(TRUE);
+    $this->assertSame('set', $this->store->load(1));
+    $this->assertFalse($page->get('page_hocr')->isWritten());
+
+    // As REST and the edit form set it.
+    $items = $page->get('page_hocr');
+    $items->setValue([]);
+    $items->appendItem(['value' => 'appended']);
+    $items->postSave(TRUE);
+    $this->assertSame('appended', $this->store->load(1));
+
+    $page->get('page_hocr')->first()->value = 'edited';
+    $page->get('page_hocr')->postSave(TRUE);
+    $this->assertSame('edited', $this->store->load(1));
+
+    $page->setPageHocr('');
+    $page->get('page_hocr')->postSave(TRUE);
+    $this->assertNull($this->store->load(1));
+
+    // A new page, as the importer creates it.
+    $new = $this->storage->create(['id' => 3, 'page_no' => '3', 'page_hocr' => 'three']);
+    $this->assertSame('three', $new->getPageHocr());
+    $new->get('page_hocr')->postSave(FALSE);
+    $this->assertSame('three', $this->store->load(3));
+
+    SerialPage::postDelete($this->storage, [3 => $new]);
+    $this->assertNull($this->store->load(3));
   }
 
 }

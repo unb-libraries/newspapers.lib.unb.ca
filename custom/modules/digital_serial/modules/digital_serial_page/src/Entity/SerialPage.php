@@ -8,10 +8,12 @@ use Drupal\Core\Entity\EntityChangedTrait;
 use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\Entity\EntityTypeInterface;
 use Drupal\Core\Field\BaseFieldDefinition;
+use Drupal\Core\Language\LanguageInterface;
 use Drupal\Core\Link;
 use Drupal\Core\Render\Markup;
 use Drupal\Core\Url;
 use Drupal\digital_serial_issue\Entity\SerialIssueInterface;
+use Drupal\digital_serial_page\Field\SerialPageHocrItemList;
 use Drupal\digital_serial_page\PageImageChecksum;
 use Drupal\user\UserInterface;
 
@@ -107,13 +109,7 @@ class SerialPage extends ContentEntityBase implements SerialPageInterface {
    * {@inheritdoc}
    */
   public function getPageHocr() {
-    // Pages not yet moved by drush digital-serial-page:move-hocr, and pages
-    // given hOCR since, still hold it in the page table.
-    $legacy = $this->get('page_hocr')->value;
-    if ($legacy !== NULL && $legacy !== '') {
-      return $legacy;
-    }
-    return $this->isNew() ? NULL : \Drupal::service('digital_serial_page.hocr_store')->load((int) $this->id());
+    return $this->get('page_hocr')->value;
   }
 
   /**
@@ -361,9 +357,12 @@ class SerialPage extends ContentEntityBase implements SerialPageInterface {
       ])
       ->setDisplayConfigurable('form', TRUE);
 
+    // Stored compressed in a table of its own; see SerialPageHocrItemList.
     $fields['page_hocr'] = BaseFieldDefinition::create('text_long')
       ->setLabel(t('Page HOCR'))
       ->setDescription(t('The HOCR corresponding to the page.'))
+      ->setComputed(TRUE)
+      ->setClass(SerialPageHocrItemList::class)
       ->setSettings([
         'default_value' => '',
         'text_processing' => 1,
@@ -509,6 +508,19 @@ class SerialPage extends ContentEntityBase implements SerialPageInterface {
     $this->markParentIssueForReindex();
     $this->invalidateParentCaches();
     parent::delete();
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function __sleep(): array {
+    // Serialized pages, such as cached ones, leave out hOCR read for display;
+    // it is read again when used. hOCR set and not yet saved is kept.
+    $hocr = $this->fields['page_hocr'][LanguageInterface::LANGCODE_DEFAULT] ?? NULL;
+    if ($hocr instanceof SerialPageHocrItemList && !$hocr->isWritten()) {
+      unset($this->fields['page_hocr']);
+    }
+    return parent::__sleep();
   }
 
   /**

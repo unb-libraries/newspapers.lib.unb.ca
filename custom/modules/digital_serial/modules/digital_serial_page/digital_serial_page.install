@@ -47,3 +47,42 @@ function digital_serial_page_update_11002() {
   }
   return t('Added the page hOCR table. Run drush digital-serial-page:move-hocr to move the hOCR of existing pages into it.');
 }
+
+/**
+ * Moves the remaining page hOCR into its table and drops the page columns.
+ *
+ * Moves what drush digital-serial-page:move-hocr has not, so run that first
+ * where many pages remain: this update runs during deployment.
+ */
+function digital_serial_page_update_11003(&$sandbox) {
+  $store = \Drupal::service('digital_serial_page.hocr_store');
+  if (!isset($sandbox['last_id'])) {
+    $sandbox['last_id'] = 0;
+    $sandbox['moved'] = 0;
+    [, $sandbox['max_id']] = $store->pageRange();
+  }
+
+  $ids = $store->hasLegacyColumns() ? $store->moveLegacy($sandbox['last_id'], 100) : [];
+  if (!empty($ids)) {
+    $sandbox['moved'] += count($ids);
+    $sandbox['last_id'] = end($ids);
+    $sandbox['#finished'] = min(0.99, $sandbox['last_id'] / max(1, $sandbox['max_id']));
+    return t('Moved the hOCR of @moved pages, up to page ID @last_id of @max_id.', [
+      '@moved' => $sandbox['moved'],
+      '@last_id' => $sandbox['last_id'],
+      '@max_id' => $sandbox['max_id'],
+    ]);
+  }
+
+  // The columns are empty, so removing the field drops them; with data in
+  // them, core would first copy it all into a table of deleted field data.
+  // Core keeps no storage definition for the computed field that replaces it.
+  $manager = \Drupal::entityDefinitionUpdateManager();
+  $installed = $manager->getFieldStorageDefinition('page_hocr', 'digital_serial_page');
+  if ($installed) {
+    $manager->uninstallFieldStorageDefinition($installed);
+  }
+  \Drupal::entityTypeManager()->getStorage('digital_serial_page')->resetCache();
+  $sandbox['#finished'] = 1;
+  return t('Moved the hOCR of @moved pages and removed the page hOCR columns.', ['@moved' => $sandbox['moved']]);
+}
