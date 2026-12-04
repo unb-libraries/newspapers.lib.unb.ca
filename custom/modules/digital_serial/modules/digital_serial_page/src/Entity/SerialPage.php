@@ -107,7 +107,13 @@ class SerialPage extends ContentEntityBase implements SerialPageInterface {
    * {@inheritdoc}
    */
   public function getPageHocr() {
-    return $this->get('page_hocr')->value;
+    // Pages not yet moved by drush digital-serial-page:move-hocr, and pages
+    // given hOCR since, still hold it in the page table.
+    $legacy = $this->get('page_hocr')->value;
+    if ($legacy !== NULL && $legacy !== '') {
+      return $legacy;
+    }
+    return $this->isNew() ? NULL : \Drupal::service('digital_serial_page.hocr_store')->load((int) $this->id());
   }
 
   /**
@@ -503,6 +509,14 @@ class SerialPage extends ContentEntityBase implements SerialPageInterface {
     $this->markParentIssueForReindex();
     $this->invalidateParentCaches();
     parent::delete();
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function postDelete(EntityStorageInterface $storage, array $entities) {
+    parent::postDelete($storage, $entities);
+    \Drupal::service('digital_serial_page.hocr_store')->delete(array_map('intval', array_keys($entities)));
   }
 
   /**

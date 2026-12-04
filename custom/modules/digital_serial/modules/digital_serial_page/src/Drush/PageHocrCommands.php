@@ -1,0 +1,76 @@
+<?php
+
+namespace Drupal\digital_serial_page\Drush;
+
+use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\digital_serial_page\SerialPageHocrStore;
+use Drush\Commands\DrushCommands;
+
+/**
+ * Drush commands for page hOCR storage.
+ */
+class PageHocrCommands extends DrushCommands {
+
+  public function __construct(
+    protected SerialPageHocrStore $hocrStore,
+    protected EntityTypeManagerInterface $entityTypeManager,
+  ) {
+    parent::__construct();
+  }
+
+  /**
+   * Moves page hOCR from the page table into the compressed hOCR table.
+   *
+   * Pages are written directly and never saved, so nothing is reindexed. Safe
+   * to stop and run again: each batch commits on its own, and the next run
+   * resumes with the pages that still have hOCR in the page table. Run it
+   * until it reports none left; the update that removes the page table's hOCR
+   * columns moves any left over, but runs during deployment.
+   *
+   * @param array $options
+   *   The command options.
+   *
+   * @option batch
+   *   Pages to move per transaction.
+   * @option limit
+   *   Stop after this many pages; 0 for no limit.
+   *
+   * @command digital-serial-page:move-hocr
+   *
+   * @usage drush digital-serial-page:move-hocr --limit=1000
+   *   Move the hOCR of the next 1000 pages.
+   */
+  public function moveHocr(array $options = ['batch' => 100, 'limit' => 0]): void {
+    if (!$this->hocrStore->hasLegacyColumns()) {
+      $this->logger()->success('The page table has no hOCR columns; nothing to move.');
+      return;
+    }
+    $batch = max(1, (int) $options['batch']);
+    $limit = max(0, (int) $options['limit']);
+    $storage = $this->entityTypeManager->getStorage('digital_serial_page');
+
+    $remaining = $this->hocrStore->countLegacy();
+    $this->logger()->notice("$remaining pages have hOCR in the page table.");
+
+    $moved = 0;
+    $last_id = 0;
+    $started = microtime(TRUE);
+    while ($limit === 0 || $moved < $limit) {
+      $take = $limit === 0 ? $batch : min($batch, $limit - $moved);
+      $ids = $this->hocrStore->moveLegacy($last_id, $take);
+      if (empty($ids)) {
+        break;
+      }
+      $moved += count($ids);
+      // Cached pages still hold the hOCR that was moved.
+      $storage->resetCache($ids);
+      $last_id = end($ids);
+      $rate = $moved / max(1, microtime(TRUE) - $started);
+      $this->logger()->notice(sprintf('Moved %d of %d pages, up to page ID %d (%.0f pages/s).', $moved, $remaining, $last_id, $rate));
+    }
+
+    $left = $this->hocrStore->countLegacy();
+    $this->logger()->success("Moved the hOCR of $moved pages; $left pages still have hOCR in the page table.");
+  }
+
+}

@@ -7,6 +7,16 @@
 
 use Drupal\digital_serial_page\Entity\SerialPage;
 use Drupal\digital_serial_page\PageImageChecksum;
+use Drupal\digital_serial_page\SerialPageHocrStore;
+
+/**
+ * Implements hook_schema().
+ */
+function digital_serial_page_schema() {
+  return [
+    SerialPageHocrStore::TABLE => SerialPageHocrStore::schema(),
+  ];
+}
 
 /**
  * Adds the image_sha256 field to pages.
@@ -22,4 +32,18 @@ function digital_serial_page_update_11001() {
     SerialPage::imageSha256FieldDefinition()
   );
   return t('Added the image_sha256 field. Run drush digital-serial-page:backfill-image-sha256 to fill it for existing pages.');
+}
+
+/**
+ * Adds the table that holds each page's compressed hOCR.
+ *
+ * Pages keep their hOCR columns until a later update removes them. Move the
+ * hOCR into the table first with drush digital-serial-page:move-hocr.
+ */
+function digital_serial_page_update_11002() {
+  $schema = \Drupal::database()->schema();
+  if (!$schema->tableExists(SerialPageHocrStore::TABLE)) {
+    $schema->createTable(SerialPageHocrStore::TABLE, SerialPageHocrStore::schema());
+  }
+  return t('Added the page hOCR table. Run drush digital-serial-page:move-hocr to move the hOCR of existing pages into it.');
 }

@@ -3,3 +3,6 @@ services:
     class: Drupal\digital_serial_page\DigitalSerialPageBreadcrumbBuilder
     tags:
       - { name: breadcrumb_builder, priority: 100 }
+  digital_serial_page.hocr_store:
+    class: Drupal\digital_serial_page\SerialPageHocrStore
+    arguments: ['@database']

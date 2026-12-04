@@ -8,3 +8,8 @@ services:
     arguments: ['@database', '@entity_type.manager', '@file_system']
     tags:
     - { name: drush.command }
+  digital_serial_page.hocr_commands:
+    class: \Drupal\digital_serial_page\Drush\PageHocrCommands
+    arguments: ['@digital_serial_page.hocr_store', '@entity_type.manager']
+    tags:
+    - { name: drush.command }
