@@ -2,6 +2,7 @@
 
 namespace Drupal\digital_serial_page\Drush;
 
+use Drupal\Core\Database\Connection;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\digital_serial_page\SerialPageHocrStore;
 use Drush\Commands\DrushCommands;
@@ -11,11 +12,24 @@ use Drush\Commands\DrushCommands;
  */
 class PageHocrCommands extends DrushCommands {
 
+  /**
+   * The hOCR store.
+   */
+  protected SerialPageHocrStore $hocrStore;
+
+  /**
+   * Constructs the commands.
+   *
+   * Drush instantiates every command before running any, with the services
+   * of the cached container. During the deploy that adds the hOCR store, that
+   * container predates it, so the store is built here from the database.
+   */
   public function __construct(
-    protected SerialPageHocrStore $hocrStore,
+    Connection $database,
     protected EntityTypeManagerInterface $entityTypeManager,
   ) {
     parent::__construct();
+    $this->hocrStore = new SerialPageHocrStore($database);
   }
 
   /**
