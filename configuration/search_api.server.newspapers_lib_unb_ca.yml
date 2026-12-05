@@ -23,7 +23,7 @@ backend_config:
     path: /
     core: pages.newspapers.lib.unb.ca
     timeout: 5
-    index_timeout: 5
+    index_timeout: 30
     optimize_timeout: 10
     finalize_timeout: 30
     solr_version: '8'
