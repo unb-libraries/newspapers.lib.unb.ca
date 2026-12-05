@@ -1,5 +1,0 @@
-name: digital_serial_import
-type: module
-description: Digital Serial Import Tools
-core_version_requirement: ^11
-package: Serials
