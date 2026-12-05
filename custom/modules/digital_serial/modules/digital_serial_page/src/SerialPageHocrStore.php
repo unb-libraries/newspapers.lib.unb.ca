@@ -140,13 +140,18 @@ class SerialPageHocrStore {
   }
 
   /**
-   * Counts the pages whose hOCR is still in the page table.
+   * Returns the number of pages and the highest page ID.
+   *
+   * Progress through moveLegacy() is measured by page ID. Any condition on the
+   * hOCR column makes InnoDB read each page's hOCR from its overflow pages,
+   * so counting the pages that still have hOCR reads the whole table.
+   *
+   * @return int[]
+   *   The page count and the highest page ID.
    */
-  public function countLegacy(): int {
-    if (!$this->hasLegacyColumns()) {
-      return 0;
-    }
-    return (int) $this->legacyQuery(0)->countQuery()->execute()->fetchField();
+  public function pageRange(): array {
+    $row = $this->database->query('SELECT COUNT(*) AS pages, MAX(id) AS max_id FROM {' . self::PAGE_TABLE . '}')->fetchAssoc();
+    return [(int) $row['pages'], (int) $row['max_id']];
   }
 
   /**

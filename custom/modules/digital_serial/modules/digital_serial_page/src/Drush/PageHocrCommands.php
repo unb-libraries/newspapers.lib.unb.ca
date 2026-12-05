@@ -38,8 +38,8 @@ class PageHocrCommands extends DrushCommands {
    * Pages are written directly and never saved, so nothing is reindexed. Safe
    * to stop and run again: each batch commits on its own, and the next run
    * resumes with the pages that still have hOCR in the page table. Run it
-   * until it reports none left; the update that removes the page table's hOCR
-   * columns moves any left over, but runs during deployment.
+   * until it reports no more hOCR; the update that removes the page table's
+   * hOCR columns moves any left over, but runs during deployment.
    *
    * @param array $options
    *   The command options.
@@ -63,8 +63,8 @@ class PageHocrCommands extends DrushCommands {
     $limit = max(0, (int) $options['limit']);
     $storage = $this->entityTypeManager->getStorage('digital_serial_page');
 
-    $remaining = $this->hocrStore->countLegacy();
-    $this->logger()->notice("$remaining pages have hOCR in the page table.");
+    [$pages, $max_id] = $this->hocrStore->pageRange();
+    $this->logger()->notice("Moving the hOCR of up to $pages pages, by page ID up to $max_id.");
 
     $moved = 0;
     $last_id = 0;
@@ -80,11 +80,14 @@ class PageHocrCommands extends DrushCommands {
       $storage->resetCache($ids);
       $last_id = end($ids);
       $rate = $moved / max(1, microtime(TRUE) - $started);
-      $this->logger()->notice(sprintf('Moved %d of %d pages, up to page ID %d (%.0f pages/s).', $moved, $remaining, $last_id, $rate));
+      $this->logger()->notice(sprintf('Moved %d pages, up to page ID %d of %d (%.0f pages/s).', $moved, $last_id, $max_id, $rate));
     }
 
-    $left = $this->hocrStore->countLegacy();
-    $this->logger()->success("Moved the hOCR of $moved pages; $left pages still have hOCR in the page table.");
+    if ($limit > 0 && $moved >= $limit) {
+      $this->logger()->success("Moved the hOCR of $moved pages, up to page ID $last_id. Run the command again to move the rest.");
+      return;
+    }
+    $this->logger()->success("Moved the hOCR of $moved pages. The page table holds no more hOCR.");
   }
 
 }

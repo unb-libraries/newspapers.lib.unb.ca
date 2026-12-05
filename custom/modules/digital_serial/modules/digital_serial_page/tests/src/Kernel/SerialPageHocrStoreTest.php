@@ -85,6 +85,17 @@ class SerialPageHocrStoreTest extends KernelTestBase {
   }
 
   /**
+   * Counts the pages whose hOCR is in the page table.
+   */
+  protected function legacyCount(): int {
+    $query = $this->container->get('database')->select(SerialPageHocrStore::PAGE_TABLE, 'p');
+    $query->condition($query->orConditionGroup()
+      ->isNotNull('p.' . SerialPageHocrStore::LEGACY_VALUE)
+      ->isNotNull('p.' . SerialPageHocrStore::LEGACY_FORMAT));
+    return (int) $query->countQuery()->execute()->fetchField();
+  }
+
+  /**
    * Tests the stored format, including MariaDB's trailing "." after a space.
    */
   public function testEncoding() {
@@ -132,16 +143,22 @@ class SerialPageHocrStoreTest extends KernelTestBase {
     $this->insertPage(9, 'nine');
     // An earlier move copied page 7's hOCR, since cleared.
     $this->store->save(7, 'stale');
+    // Pages created over REST have hOCR and no text format.
+    $this->container->get('database')->update(SerialPageHocrStore::PAGE_TABLE)
+      ->fields([SerialPageHocrStore::LEGACY_FORMAT => NULL])
+      ->condition('id', 9)
+      ->execute();
     $this->assertTrue($this->store->hasLegacyColumns());
-    $this->assertSame(4, $this->store->countLegacy());
+    $this->assertSame(4, $this->legacyCount());
+    $this->assertSame([5, 9], $this->store->pageRange());
 
     $this->assertSame([1, 5], $this->store->moveLegacy(0, 2));
-    $this->assertSame(2, $this->store->countLegacy());
+    $this->assertSame(2, $this->legacyCount());
     $this->assertSame([7, 9], $this->store->moveLegacy(5, 10));
     $this->assertSame([], $this->store->moveLegacy(9, 10));
     $this->assertSame([], $this->store->moveLegacy(0, 10));
 
-    $this->assertSame(0, $this->store->countLegacy());
+    $this->assertSame(0, $this->legacyCount());
     $this->assertSame('one', $this->store->load(1));
     $this->assertSame('five', $this->store->load(5));
     $this->assertSame('nine', $this->store->load(9));
