@@ -33,5 +33,10 @@ backend_config:
     solr_install_dir: /opt/solr
   optimize: false
   disabled_field_types: {  }
+  disabled_request_handlers:
+    - request_handler_elevate_default_7_0_0
+    - request_handler_replicationmaster_default_7_0_0
+    - request_handler_replicationslave_default_7_0_0
+    - request_handler_suggest_default_7_0_0
   rows: 10
   skip_schema_check: true

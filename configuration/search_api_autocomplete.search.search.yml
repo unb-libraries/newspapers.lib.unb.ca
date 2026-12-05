@@ -19,14 +19,9 @@ suggester_settings:
       'entity:node':
         publication: ''
   search_api_solr_spellcheck: {  }
-  search_api_solr_suggester:
-    search_api_solr/site_hash: 1
-    search_api/index: solr_newspapers_lib_unb_ca
-    drupal/langcode: any
 suggester_weights:
   live_results: 0
   search_api_solr_spellcheck: 0
-  search_api_solr_suggester: 0
 suggester_limits: {  }
 search_settings:
   'views:search':
