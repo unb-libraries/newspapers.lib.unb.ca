@@ -18,7 +18,7 @@ backend_config:
   connector: standard
   connector_config:
     scheme: http
-    host: drupal-solr-lib-unb-ca
+    host: newspapers-solr-lib-unb-ca
     port: 8983
     path: /
     core: newspapers.lib.unb.ca
