@@ -61,7 +61,9 @@ services:
     expose:
       - "8983"
     networks:
-      - newspapers.lib.unb.ca
+      newspapers.lib.unb.ca:
+        aliases:
+          - newspapers-solr-lib-unb-ca
     entrypoint:
       - /scripts/docker-entrypoint-multiple.sh
       - newspapers.lib.unb.ca:/solr-conf
