@@ -1780,7 +1780,10 @@ function _newspapers_core_get_rendered_title_history(Node $node, bool $supplemen
     $render_array_family['#items'][] = $item_array;
     if ($item['id'] == $node->id()) {
       $wrapper_class = 'current-title';
-      $render_array_family['#items'][$key]['#wrapper_attributes']['class'] = $wrapper_class;
+      $render_array_family['#items'][$key]['#wrapper_attributes'] = [
+        'class' => [$wrapper_class],
+        'aria-current' => ['page'],
+      ];
     }
     if ($toggle_limit != 0 && $key >= $toggle_limit) {
       $render_array_family['#items'][$key]['#wrapper_attributes']['class'] = "collapse multi-collapse $wrapper_class";
