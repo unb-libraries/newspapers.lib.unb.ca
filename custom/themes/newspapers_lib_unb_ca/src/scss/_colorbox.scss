@@ -1,0 +1,9 @@
+/* Force the caption to stay visible at all times */
+#cboxTitle {
+    bottom: 0 !important;
+    display: block !important;
+    height: auto!important;
+    line-height: 1;
+    padding: initial!important;
+    visibility: visible !important;
+}

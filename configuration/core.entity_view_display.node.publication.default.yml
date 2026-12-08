@@ -127,6 +127,7 @@ content:
     label: above
     settings:
       link_to_entity: false
+      link_rel: canonical
     third_party_settings: {  }
     weight: 3
     region: content
@@ -162,6 +163,7 @@ content:
     label: above
     settings:
       link_to_entity: false
+      link_rel: canonical
     third_party_settings: {  }
     weight: 8
     region: content
@@ -170,6 +172,7 @@ content:
     label: above
     settings:
       link_to_entity: false
+      link_rel: canonical
     third_party_settings: {  }
     weight: 9
     region: content
@@ -178,6 +181,7 @@ content:
     label: above
     settings:
       link_to_entity: false
+      link_rel: canonical
     third_party_settings: {  }
     weight: 3
     region: content
@@ -196,6 +200,7 @@ content:
     label: above
     settings:
       link_to_entity: false
+      link_rel: canonical
     third_party_settings: {  }
     weight: 12
     region: content
@@ -204,6 +209,7 @@ content:
     label: above
     settings:
       link_to_entity: false
+      link_rel: canonical
     third_party_settings: {  }
     weight: 5
     region: content
@@ -254,6 +260,7 @@ content:
     label: above
     settings:
       link_to_entity: false
+      link_rel: canonical
     third_party_settings: {  }
     weight: 13
     region: content
@@ -262,6 +269,7 @@ content:
     label: above
     settings:
       link_to_entity: false
+      link_rel: canonical
     third_party_settings: {  }
     weight: 33
     region: content
@@ -277,6 +285,7 @@ content:
     label: above
     settings:
       link_to_entity: false
+      link_rel: canonical
     third_party_settings: {  }
     weight: 29
     region: content
@@ -295,7 +304,7 @@ content:
       colorbox_image_style: ''
       colorbox_gallery: post
       colorbox_gallery_custom: ''
-      colorbox_caption: none
+      colorbox_caption: auto
       colorbox_caption_custom: ''
       colorbox_node_style: sample_publication_image_lg
       colorbox_node_style_first: ''
@@ -360,6 +369,7 @@ content:
     label: above
     settings:
       link_to_entity: false
+      link_rel: canonical
     third_party_settings: {  }
     weight: 10
     region: content
@@ -368,6 +378,7 @@ content:
     label: above
     settings:
       link_to_entity: false
+      link_rel: canonical
     third_party_settings: {  }
     weight: 0
     region: content
