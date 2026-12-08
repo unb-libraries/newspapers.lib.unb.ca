@@ -1262,10 +1262,10 @@ function _newspapers_core_get_holding_details(string $type, SerialHolding $holdi
     $missing_value = $missing_value[0]['value'];
   }
 
-  $location = trim($holding->getHoldingLocation());
-  $call_no = trim($holding->getHoldingCallNumber());
+  $location = trim($holding->getHoldingLocation() ?? '');
+  $call_no = trim($holding->getHoldingCallNumber() ?? '');
   $location_and__call = empty($call_no) ? $location : $location . " " . $call_no;
-  $filed_as = trim($holding->getHoldingFiledAs());
+  $filed_as = trim($holding->getHoldingFiledAs() ?? '');
   switch ($type) {
     case 'microform':
       $location_value = empty($filed_as) ? $location_and__call : $location_and__call . ", filed as " . $filed_as;
@@ -1844,7 +1844,7 @@ function _newspapers_core_get_rendered_title_history(Node $node, bool $supplemen
  *   Text with any disallowed HTML markup stripped, NULL for empty markup.
  */
 function _newspapers_core_sanitize_markup($markup) {
-  if (empty(trim($markup))) {
+  if (empty(trim($markup ?? ''))) {
     return NULL;
   }
   else {
