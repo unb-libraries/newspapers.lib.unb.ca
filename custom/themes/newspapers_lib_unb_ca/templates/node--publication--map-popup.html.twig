@@ -1,0 +1,21 @@
+{#
+/**
+ * @file
+ * Publication summary loaded into a Places of Publication map popup.
+ *
+ * Leaflet fetches this on demand when a marker is opened, so the map page
+ * does not have to carry every popup's markup.
+ *
+ * Available variables, in addition to those of node.html.twig:
+ * - langcode: The language code of the publication.
+ * - place: The place of publication, as "Locality, Province".
+ */
+#}
+<div class="h4 mb-0"><a href="{{ url }}" hreflang="{{ langcode }}">{{ node.label }}</a></div>
+<div class="h5 text-secondary">{{ content.field_first_issue_sort_date.0 }} - {{ content.field_last_issue_sort_date.0 }}</div>
+{% if content.field_sample_image.0 %}
+  <div class="border-secondary border-bottom border-top mb-1 py-1 text-center">{{ content.field_sample_image.0 }}</div>
+{% endif %}
+{% if place %}
+  <div class="text-black">{{ place }}</div>
+{% endif %}

@@ -1,0 +1,11 @@
+uuid: ea29a74e-6875-4d98-9c57-236ecd161f9b
+langcode: en
+status: true
+dependencies:
+  module:
+    - node
+id: node.map_popup
+label: 'Map popup'
+description: 'Publication summary shown in the Places of Publication map popups.'
+targetEntityType: node
+cache: true

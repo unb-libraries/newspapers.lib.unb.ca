@@ -84,5 +84,28 @@ function newspapers_lib_unb_ca_preprocess_breadcrumb(&$variables) {
  * Implements hook_preprocess().
  */
 function newspapers_lib_unb_ca_preprocess_node__publication(array &$variables) {
+  // Map popups show only a summary; skip the full page's share links.
+  if ($variables['view_mode'] === 'map_popup') {
+    return;
+  }
   $variables['social_shares'] = _newspapers_core_get_rendered_social_links($variables['node']->label());
+}
+
+/**
+ * Implements hook_preprocess_HOOK() for node--publication--map-popup.
+ */
+function newspapers_lib_unb_ca_preprocess_node__publication__map_popup(array &$variables) {
+  $variables['langcode'] = $variables['node']->language()->getId();
+  $address = $variables['node']->get('field_place_of_publication')->first();
+  if (empty($address)) {
+    return;
+  }
+  $place = [$address->getLocality()];
+  $country_code = $address->getCountryCode();
+  $area_code = $address->getAdministrativeArea();
+  if ($country_code && $area_code) {
+    $areas = \Drupal::service('address.subdivision_repository')->getList([$country_code]);
+    $place[] = $areas[$area_code] ?? $area_code;
+  }
+  $variables['place'] = implode(', ', array_filter($place));
 }
