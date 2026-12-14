@@ -291,6 +291,7 @@
     "drupal/search_api_autocomplete": "^1",
     "drupal/search_api_solr": "^4",
     "drupal/simple_sitemap": "^4",
+    "drupal/text_with_summary": "^1",
     "drupal/token": "^1",
     "drupal/tour": "^2 || ^3",
     "drupal/twig_field_value": "^2 || ^3",
