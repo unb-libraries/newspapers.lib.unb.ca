@@ -14,6 +14,8 @@ copy_citation:
     js/newspapers_core.copy_citation.min.js: { minified: true }
   dependencies:
     - clipboardjs/drupal
+    - core/drupal
+    - core/jquery
     - newspapers_core/request_context
 
 facet_loading:
@@ -73,4 +75,5 @@ views-exposed-filters:
   js:
     js/newspapers_core.views_exposed_filters.js: {}
   dependencies:
+    - core/drupal
     - core/jquery

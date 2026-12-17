@@ -5,4 +5,5 @@ serial-holding-form:
   js:
     js/serial-holding-form.js: {}
   dependencies:
+  - core/drupal
   - core/jquery
